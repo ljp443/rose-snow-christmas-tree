@@ -455,18 +455,26 @@
       return (.022 + .402 * level ** .88) * (.65 + .35 * (tier % 1) ** .68);
     }
 
-    const needles = Array.from({ length: 7800 }, () => {
+    const needles = Array.from({ length: 24000 }, () => {
       const height = random() ** .78;
       const level = random() < .32 ? (Math.floor(height * 6) + .73 + random() * .27) / 6 : height;
+      const angle = random() * turn;
+      const arrival = .31 + (1 - level) * .63 + random() * .06;
       return {
         level,
         radius: branchRadius(level) * (.34 + .66 * Math.sqrt(random())),
-        angle: random() * turn,
-        size: .43 + random() ** 2 * 1.34,
+        angle,
+        sin: Math.sin(angle),
+        cos: Math.cos(angle),
+        size: .29 + random() ** 2 * 1.09,
         phase: random() * turn,
-        color: pinks[Math.floor(random() * pinks.length)]
+        color: Math.floor(random() * pinks.length),
+        arrival,
+        launch: Math.max(0, arrival - .28 - random() * .24),
+        source: .05 + random() * .90,
+        below: 12 + random() * 68
       };
-    });
+    }).sort((left, right) => left.color - right.color);
 
     const ornaments = Array.from({ length: 40 }, (_, index) => {
       const level = .12 + .835 * (index + random()) / 40;
@@ -542,14 +550,17 @@
     }
 
     function project(point, rotation) {
-      const { center, top, treeHeight } = scene;
       const angle = point.angle + rotation;
-      const depth = Math.cos(angle);
+      return projectFromAngle(point, Math.sin(angle), Math.cos(angle));
+    }
+
+    function projectFromAngle(point, horizontal, depth) {
+      const { center, top, treeHeight } = scene;
       const z = depth * point.radius;
       const y = point.level - .5;
       const perspective = 1.68 / (1.68 - (z * pitchCos - y * pitchSin));
       return {
-        x: center + Math.sin(angle) * point.radius * perspective * treeHeight,
+        x: center + horizontal * point.radius * perspective * treeHeight,
         y: top + (.5 + (y * pitchCos + z * pitchSin) * perspective) * treeHeight,
         depth,
         perspective
@@ -678,9 +689,10 @@
     }
 
     function drawNeedles(time, rotation, progress) {
+      const gathered = Math.max(0, (progress - .28) / .72);
       for (let tier = 0; tier < 6; tier++) {
         const level = (tier + .73) / 6;
-        const light = layerLight(level, progress);
+        const light = layerLight(level, gathered);
         if (!light) continue;
         const branch = project({ ...treeAxis, level }, 0);
         ctx.save();
@@ -689,20 +701,47 @@
         glow(0, 0, branchRadius(level) * scene.treeHeight * 1.25, '#f57bbb', .24 * light);
         ctx.restore();
       }
+
+      const { width, height, treeHeight, particleScale } = scene;
+      const rotationSin = Math.sin(rotation);
+      const rotationCos = Math.cos(rotation);
+      let currentColor = -1;
       for (let index = 0; index < needles.length; index++) {
         const needle = needles[index];
-        const appear = layerLight(needle.level, progress);
-        if (!appear) continue;
-        const point = project(needle, rotation + (1 - appear) * .46);
-        const shimmer = .72 + .28 * Math.sin(needle.phase + time * 2.2);
-        const light = (.29 + .34 * (1 + point.depth)) * shimmer * appear;
-        const loose = (1 - appear) * scene.particleScale;
-        const x = point.x + Math.sin(needle.phase) * loose * 13;
-        const y = point.y - loose * 15;
-        const size = needle.size * scene.particleScale * point.perspective;
-        dot(x, y, size, needle.color, light);
-        if (index % 59 === 0 && shimmer > .91 && point.depth > 0) {
-          glint(x, y, size * 2.9, '#fff0fa', light * .85);
+        if (progress <= needle.launch) continue;
+        const point = projectFromAngle(needle,
+          needle.sin * rotationCos + needle.cos * rotationSin,
+          needle.cos * rotationCos - needle.sin * rotationSin);
+        const shimmer = .75 + .25 * Math.sin(needle.phase + time * 2.2);
+        let light = (.22 + .27 * (1 + point.depth)) * shimmer;
+        let { x, y } = point;
+        let size = needle.size * particleScale * point.perspective;
+        const flying = progress < needle.arrival;
+        if (flying) {
+          const travel = (progress - needle.launch) / (needle.arrival - needle.launch);
+          const remaining = (1 - travel) ** 2;
+          const startX = width * needle.source;
+          const startY = height + needle.below;
+          const curl = Math.sin(travel * Math.PI) * Math.sin(needle.angle + travel * turn * 1.55);
+          x += (startX - x) * remaining + curl * treeHeight * .21;
+          y += (startY - y) * remaining;
+          if (y > height + 2) continue;
+          light += (.86 - light) * (1 - travel) * .75;
+          size *= 1 + .32 * (1 - travel);
+        }
+
+        if (currentColor !== needle.color) {
+          currentColor = needle.color;
+          ctx.fillStyle = pinks[currentColor];
+        }
+        ctx.globalAlpha = light;
+        ctx.fillRect(x - size, y - size, size * 2, size * 2);
+        if (flying && index % 23 === 0) {
+          ctx.globalAlpha = light * .28;
+          ctx.fillRect(x - size * .43, y + size, size * .86, size * 6);
+        } else if (index % 107 === 0 && shimmer > .93 && point.depth > 0) {
+          glint(x, y, size * 3.1, '#fff0fa', light * .85);
+          ctx.fillStyle = pinks[currentColor];
         }
       }
     }
@@ -718,7 +757,7 @@
       drawRibbons(paths, time, true);
 
       for (const ornament of ornaments) {
-        const appear = layerLight(ornament.level, progress);
+        const appear = layerLight(ornament.level, Math.max(0, (progress - .28) / .72));
         if (!appear) continue;
         const point = project(ornament, rotation);
         if (point.depth < -.12) continue;
@@ -945,7 +984,7 @@
 
       const ascent = age >= heartStart ? 1 : (age - spiralStart) / ascentDuration;
       if (age < heartStart) {
-        setPhase('assembling', '两束星光正在盘旋上升');
+        setPhase('assembling', '粉色星尘从屏幕下方飞来，汇成圣诞树');
       } else if (age < showDuration) {
         setPhase('heart', '星光在树尖相遇');
       } else {
