@@ -1,0 +1,1243 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07121f">
+  <title>愿你天天开心 · 蓝色圣诞树</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #ecf8ff;
+      --muted: #bdd9eb;
+      --line: #9cd9ff35;
+      font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 0;
+      min-height: 100vh;
+      min-height: 100svh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      color: var(--ink);
+      background: radial-gradient(ellipse at 68% 5%, #132e4c, #07121f 65%);
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .page {
+      width: min(1200px, calc(100% - 72px));
+      padding: 22px 0 36px;
+    }
+
+    header {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 17px;
+    }
+
+    .name {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--muted);
+      font-size: .875rem;
+      letter-spacing: .16em;
+      white-space: nowrap;
+    }
+
+    .name span {
+      color: #80d2ff;
+      font-size: 1.5rem;
+      line-height: 1;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+    }
+
+    button:focus-visible {
+      outline: 2px solid #a3e6ff;
+      outline-offset: 5px;
+    }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+    }
+
+    .controls button {
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 14px;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      background: #0b1d30;
+      color: #d5eeff;
+      font-size: .8125rem;
+      white-space: nowrap;
+    }
+
+    .controls button:hover, #camera[aria-pressed="true"] { background: #173953; }
+    .controls button[hidden] { display: none; }
+
+    .motion-icon {
+      width: 9px;
+      height: 10px;
+      border-inline: 2px solid currentColor;
+    }
+
+    [data-paused="true"] .motion-icon {
+      height: 12px;
+      border: 6px solid transparent;
+      border-right: 0;
+      border-left: 9px solid currentColor;
+    }
+
+    .card {
+      position: relative;
+      display: grid;
+      grid-template: "copy art" 1fr "action art" .47fr / minmax(0, .9fr) minmax(0, 1.1fr);
+      min-height: clamp(600px, 78svh, 760px);
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background:
+        radial-gradient(ellipse at 74% 66%, #163b60 0%, #0d2035 38%, transparent 69%),
+        linear-gradient(152deg, #10273f, #081625 58%, #07111d);
+    }
+
+    .card::after {
+      position: absolute;
+      z-index: 2;
+      inset: 12px;
+      border: 1px solid #a3dfff1e;
+      border-radius: 2px;
+      pointer-events: none;
+      content: "";
+    }
+
+    .copy, .action {
+      position: relative;
+      z-index: 2;
+      margin-left: clamp(36px, 6.3vw, 92px);
+    }
+
+    .copy {
+      grid-area: copy;
+      align-self: end;
+      min-width: 0;
+      margin-right: 18px;
+    }
+
+    h1 {
+      margin: 0 0 14px;
+      font-family: "Songti SC", SimSun, serif;
+      font-size: clamp(2rem, 4.6vw, 4.25rem);
+      font-weight: 400;
+      line-height: .92;
+      letter-spacing: .045em;
+    }
+
+    .dedication {
+      margin: 0;
+      color: var(--muted);
+      font-size: 1rem;
+      line-height: 1.9;
+      font-family: Georgia, "Times New Roman", serif;
+      letter-spacing: .15em;
+    }
+
+    .scene-code {
+      width: min(100%, 360px);
+      margin-top: 20px;
+      border: 1px solid #9bdcff35;
+      border-radius: 7px;
+      background: #071322ed;
+      text-align: left;
+    }
+
+    .code-tab {
+      padding: 8px 13px;
+      border-bottom: 1px solid #9ad9ff2e;
+      color: #b6daef;
+      font: 12px/1.35 Consolas, "SFMono-Regular", monospace;
+    }
+
+    .code-lines {
+      margin: 0;
+      padding: 8px 8px 8px 35px;
+      color: #d0eaff;
+      font: 12px/1.72 Consolas, "SFMono-Regular", monospace;
+    }
+
+    .code-lines li { padding-left: 4px; }
+    .code-lines li::marker { color: #8bb5cc; }
+    .code-lines li[data-state="next"] { visibility: hidden; }
+    .code-lines li[data-state="active"] { background: #68caff25; }
+    .code-lines code {
+      display: inline-block;
+      font: inherit;
+      overflow-wrap: anywhere;
+      cursor: text;
+    }
+
+    .code-lines code b { color: #83d8ff; font-weight: 400; }
+    .code-lines li[data-state="active"] code { animation: code-reveal .42s steps(18, end) both; }
+    [data-motion="off"] .code-lines li code { animation: none; }
+
+    @keyframes code-reveal {
+      from { clip-path: inset(0 100% 0 0); }
+      to { clip-path: inset(0); }
+    }
+
+    .action {
+      grid-area: action;
+      align-self: start;
+      padding-top: 29px;
+    }
+
+    #wish {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-height: 49px;
+      padding: 10px 22px;
+      border: 1px solid #aee5ff;
+      border-radius: 26px;
+      background: #91d6ff;
+      color: #08253c;
+      font-size: .9375rem;
+      font-weight: 700;
+      letter-spacing: .08em;
+    }
+
+    #wish:hover { background: #b8eaff; }
+    #wish:active { background: #75c4f5; }
+    #wish[aria-disabled="true"] { opacity: .68; cursor: default; }
+    #wish > [aria-hidden] { font-size: 1.15rem; }
+
+    #greeting {
+      min-height: 2.8em;
+      margin: 12px 0 0;
+      color: #d4efff;
+      font-size: .875rem;
+      line-height: 1.5;
+    }
+
+    .art {
+      position: relative;
+      grid-area: art;
+      min-width: 0;
+    }
+
+    [data-phase="complete"] .art { cursor: grab; touch-action: none; }
+    [data-phase="complete"] .art[data-dragging] { cursor: grabbing; }
+    .art:focus-visible { outline: 1px solid #91d6ff; outline-offset: -15px; }
+
+    .camera-panel {
+      position: absolute;
+      z-index: 2;
+      top: 20px;
+      right: 20px;
+      width: min(190px, calc(100% - 40px));
+      padding: 8px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #0b2138ee;
+      text-align: left;
+      cursor: default;
+    }
+
+    #camera-preview {
+      display: block;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      border-radius: 4px;
+      background: #07121f;
+      object-fit: cover;
+      transform: scaleX(-1);
+    }
+
+    #camera-preview[hidden] { display: none; }
+    #camera-status { margin: 0; color: var(--muted); font-size: .81rem; line-height: 1.45; }
+    #camera-preview:not([hidden]) + #camera-status { margin-top: 6px; }
+
+    #scene {
+      position: fixed;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    noscript {
+      position: absolute;
+      top: 45%;
+      width: 100%;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    @media (max-width: 750px) {
+      .page {
+        width: calc(100% - 28px);
+        max-width: 510px;
+        padding: 13px 0 19px;
+      }
+
+      header { margin-bottom: 10px; }
+      .controls { gap: 5px; }
+      .controls button { padding-inline: 9px; }
+      .camera-panel { top: 12px; right: 12px; width: min(123px, calc(100% - 24px)); }
+
+      .card {
+        grid-template: "copy" auto "art" clamp(264px, 87vw, 440px) "action" auto / minmax(0, 1fr);
+        min-height: 0;
+        text-align: center;
+        background:
+          radial-gradient(ellipse at 50% 69%, #163b60 0%, #0e2339 42%, transparent 75%),
+          #0a1a2b;
+      }
+
+      .card::after { inset: 8px; }
+      .copy, .action { margin-left: 0; }
+      .copy { padding: 22px 13px 0; margin-right: 0; }
+      h1 { margin-bottom: 8px; font-size: clamp(1.9rem, 8vw, 3.6rem); }
+      .dedication { font-size: .875rem; letter-spacing: .045em; }
+      .scene-code { width: min(100%, 300px); margin: 11px auto 0; }
+      .code-tab { padding: 5px 8px; }
+      .code-lines { padding-top: 4px; padding-bottom: 4px; font-size: 11px; line-height: 1.5; }
+      .action { padding: 0 13px 15px; }
+      #greeting { min-height: 1.6em; margin-top: 10px; }
+    }
+
+    @media (orientation: landscape) and (max-height: 520px) {
+      .page { width: calc(100% - 28px); max-width: none; padding: 8px 0 12px; }
+      header { margin-bottom: 6px; }
+      .card {
+        min-height: max(264px, calc(100svh - 70px));
+        grid-template: "copy art" 1fr "action art" .7fr / minmax(0, .95fr) minmax(0, 1.05fr);
+        text-align: left;
+      }
+      .copy, .action { margin-left: clamp(22px, 5vw, 70px); }
+      .copy { padding: 0; }
+      h1 { font-size: clamp(1.6rem, 4.4vw, 3.2rem); margin-bottom: 7px; }
+      .scene-code { margin: 8px 0 0; }
+      .code-tab { padding: 4px 8px; }
+      .code-lines { line-height: 1.45; font-size: 11px; }
+      .action { padding: 10px 10px 12px 0; }
+      #greeting { margin-top: 7px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <div class="page" data-phase="ready">
+    <header>
+      <span class="name"><span aria-hidden="true">✦</span>蓝色圣诞树</span>
+      <div class="controls">
+        <button id="camera" type="button" aria-pressed="false" aria-controls="camera-panel">手势控制</button>
+        <button id="motion" type="button" data-paused="false">
+          <span class="motion-icon" aria-hidden="true"></span>
+          <span id="motion-label">暂停动画</span>
+        </button>
+      </div>
+    </header>
+    <main class="card">
+      <div class="copy">
+        <h1>愿你天天开心</h1>
+        <p class="dedication">LLL z c</p>
+        <section class="scene-code" aria-label="动画代码片段">
+          <div class="code-tab">JavaScript</div>
+          <ol class="code-lines">
+            <li data-step="ready"><code><b>drawGift</b>(elapsed, 0);</code></li>
+            <li data-step="opening" data-state="next"><code><b>drawGift</b>(elapsed, opening);</code></li>
+            <li data-step="fireworks" data-state="next"><code><b>drawFireworks</b>(fireworkAge);</code></li>
+            <li data-step="assembling" data-state="next"><code><b>drawTree</b>(elapsed, rotation, ascent);</code></li>
+            <li data-step="heart" data-state="next"><code><b>drawHeart</b>(elapsed, heart);</code></li>
+          </ol>
+        </section>
+      </div>
+      <div class="art" role="region" aria-label="圣诞树视角，可用方向键旋转和倾斜" tabindex="-1">
+        <div class="camera-panel" id="camera-panel" hidden>
+          <video id="camera-preview" autoplay muted playsinline aria-hidden="true" hidden></video>
+          <p id="camera-status" role="status"></p>
+        </div>
+        <noscript>启用 JavaScript 即可点亮圣诞树。</noscript>
+      </div>
+      <div class="action">
+        <button id="wish" type="button"><span aria-hidden="true">✧</span><span id="wish-label">打开礼盒</span></button>
+        <p id="greeting" role="status">点击礼盒，放出星光。</p>
+      </div>
+    </main>
+  </div>
+  <script>
+    const canvas = document.querySelector('#scene');
+    const ctx = canvas.getContext('2d');
+    const page = document.querySelector('.page');
+    const art = document.querySelector('.art');
+    const cameraButton = document.querySelector('#camera');
+    const cameraPanel = document.querySelector('#camera-panel');
+    const cameraVideo = document.querySelector('#camera-preview');
+    const cameraStatus = document.querySelector('#camera-status');
+    const motionButton = document.querySelector('#motion');
+    const motionLabel = document.querySelector('#motion-label');
+    const wishButton = document.querySelector('#wish');
+    const wishLabel = document.querySelector('#wish-label');
+    const greeting = document.querySelector('#greeting');
+    const codeLines = Array.from(document.querySelectorAll('.code-lines li'));
+    const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+    const turn = Math.PI * 2;
+    const blues = ['#2585dc', '#44b2fd', '#6ad0ff', '#a4e3ff', '#e8f9ff'];
+    const giftDuration = .88;
+    const fireworkDuration = 1.05;
+    const spiralStart = giftDuration + fireworkDuration;
+    const ascentDuration = 4.15;
+    const heartDuration = 1.42;
+    const heartStart = spiralStart + ascentDuration;
+    const showDuration = heartStart + heartDuration;
+    const spiralSteps = 240;
+    const strands = [
+      { angle: 0, side: 1, color: '#62caff', tip: '#e5f9ff' },
+      { angle: Math.PI, side: -1, color: '#9ebcff', tip: '#e7edff' }
+    ];
+    const treeAxis = { angle: 0, radius: 0 };
+    const gestureAssets = 'https://ljp443.github.io/rose-snow-christmas-tree/gesture/';
+    let seed = 20261225;
+    let scene;
+    let elapsed = 0;
+    let previousTime;
+    let frameId;
+    let playing = false;
+    let showAge;
+    let fireworks = [];
+    let viewYaw = 0;
+    let viewPitch = .24;
+    let pitchSin = Math.sin(viewPitch);
+    let pitchCos = Math.cos(viewPitch);
+    let autoYaw = 0;
+    let drag;
+    let blockDragClick = false;
+    let palm;
+
+    function random() {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    }
+
+    function branchRadius(level) {
+      const tier = Math.min(level * 6, 5.999);
+      return (.022 + .402 * level ** .88) * (.65 + .35 * (tier % 1) ** .68);
+    }
+
+    const needles = Array.from({ length: 24000 }, () => {
+      const height = random() ** .78;
+      const level = random() < .32 ? (Math.floor(height * 6) + .73 + random() * .27) / 6 : height;
+      const angle = random() * turn;
+      const arrival = .31 + (1 - level) * .63 + random() * .06;
+      return {
+        level,
+        radius: branchRadius(level) * (.34 + .66 * Math.sqrt(random())),
+        angle,
+        sin: Math.sin(angle),
+        cos: Math.cos(angle),
+        size: .29 + random() ** 2 * 1.09,
+        phase: random() * turn,
+        color: Math.floor(random() * blues.length),
+        arrival,
+        launch: Math.max(0, arrival - .28 - random() * .24),
+        source: .05 + random() * .90,
+        below: 12 + random() * 68
+      };
+    }).sort((left, right) => left.color - right.color);
+
+    const ornaments = Array.from({ length: 40 }, (_, index) => {
+      const level = .12 + .835 * (index + random()) / 40;
+      return {
+        level,
+        radius: branchRadius(level) * (1.01 + random() * .06),
+        angle: index * 2.39996,
+        phase: random() * turn,
+        size: .75 + random(),
+        pearl: index % 3 === 0
+      };
+    });
+
+    function spiralPoint(height, angle) {
+      const level = 1 - height;
+      return { level, radius: .423 * level ** .86, angle: angle + height * turn * 4.1 };
+    }
+
+    for (const strand of strands) {
+      strand.points = Array.from({ length: spiralSteps + 1 }, (_, index) =>
+        spiralPoint(index / spiralSteps, strand.angle));
+    }
+
+    const flakes = Array.from({ length: 118 }, () => ({
+      x: random(), y: random(),
+      speed: .013 + random() * .04,
+      size: .45 + random() ** 2 * 1.45,
+      phase: random() * turn,
+      brightness: .18 + random() * .53
+    }));
+
+    const dust = Array.from({ length: 180 }, () => ({
+      angle: random() * turn,
+      orbit: .66 + random() * .51,
+      size: .38 + random() * 1.08,
+      phase: random() * turn
+    }));
+
+    const sparks = Array.from({ length: 76 }, () => ({
+      angle: random() * turn,
+      speed: .22 + random() ** .7 * .88,
+      size: .6 + random() * 2.1,
+      color: blues[2 + Math.floor(random() * 3)]
+    }));
+
+    function glow(x, y, radius, color, alpha) {
+      const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
+      gradient.addColorStop(0, color);
+      gradient.addColorStop(1, color + '00');
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = gradient;
+      ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+    }
+
+    function dot(x, y, size, color, alpha) {
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(x, y, size, 0, turn);
+      ctx.fill();
+    }
+
+    function glint(x, y, size, color, alpha) {
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(x, y - size);
+      ctx.quadraticCurveTo(x + size * .14, y - size * .13, x + size * .69, y);
+      ctx.quadraticCurveTo(x + size * .14, y + size * .13, x, y + size);
+      ctx.quadraticCurveTo(x - size * .14, y + size * .13, x - size * .69, y);
+      ctx.quadraticCurveTo(x - size * .14, y - size * .13, x, y - size);
+      ctx.fill();
+    }
+
+    function project(point, rotation) {
+      const angle = point.angle + rotation;
+      return projectFromAngle(point, Math.sin(angle), Math.cos(angle));
+    }
+
+    function projectFromAngle(point, horizontal, depth) {
+      const { center, top, treeHeight } = scene;
+      const z = depth * point.radius;
+      const y = point.level - .5;
+      const perspective = 1.68 / (1.68 - (z * pitchCos - y * pitchSin));
+      return {
+        x: center + horizontal * point.radius * perspective * treeHeight,
+        y: top + (.5 + (y * pitchCos + z * pitchSin) * perspective) * treeHeight,
+        depth,
+        perspective
+      };
+    }
+
+    function drawSnow(time) {
+      const { width, height } = scene;
+      for (const flake of flakes) {
+        const x = flake.x * width + 12 * Math.sin(flake.phase + time * .42);
+        const y = ((flake.y + time * flake.speed) % 1) * height;
+        dot(x, y, flake.size, '#d6efff', flake.brightness);
+      }
+
+      const skyStars = [[.15, .32], [.79, .22], [.88, .56], [.21, .67], [.67, .12], [.74, .47]];
+      skyStars.forEach(([x, y], index) => {
+        const twinkle = .35 + .23 * Math.sin(time * 1.3 + index * 2);
+        glint(x * width, y * height, 3.7 + (index % 3), '#cbe9ff', twinkle);
+      });
+    }
+
+    function drawGround(time, opacity) {
+      const { center, treeHeight } = scene;
+      const y = project({ ...treeAxis, level: 1.1 }, 0).y;
+      ctx.save();
+      ctx.translate(center, y);
+      ctx.scale(1, .24);
+      glow(0, 0, treeHeight * .57, '#489ce9', .24 * opacity);
+      ctx.restore();
+
+      for (const grain of dust) {
+        const angle = grain.angle + time * .21;
+        const orbit = treeHeight * .48 * grain.orbit;
+        const light = .37 + .27 * Math.sin(time * 1.5 + grain.phase);
+        dot(center + Math.cos(angle) * orbit, y + Math.sin(angle) * orbit * .22,
+          grain.size, '#72c5ff', light * opacity);
+      }
+
+      ctx.strokeStyle = '#9ad9ff';
+      ctx.lineWidth = .85;
+      ctx.globalAlpha = .34 * opacity;
+      ctx.beginPath();
+      ctx.ellipse(center, y, treeHeight * .49, treeHeight * .107, 0, .18, 2.36);
+      ctx.stroke();
+      ctx.globalAlpha = .19 * opacity;
+      ctx.beginPath();
+      ctx.ellipse(center, y, treeHeight * .52, treeHeight * .114, 0, 3.12, 5.59);
+      ctx.stroke();
+    }
+
+    function strokeLight(strand, opacity, width) {
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = strand.color;
+      ctx.globalAlpha = .14 * opacity;
+      ctx.lineWidth = width * 5.5;
+      ctx.stroke();
+      ctx.globalAlpha = .34 * opacity;
+      ctx.lineWidth = width * 2.4;
+      ctx.stroke();
+      ctx.strokeStyle = strand.tip;
+      ctx.globalAlpha = opacity;
+      ctx.lineWidth = width;
+      ctx.stroke();
+    }
+
+    function spiralPaths(progress, rotation) {
+      const lastStep = Math.floor(progress * spiralSteps);
+      return strands.map((strand) => {
+        const points = strand.points.slice(0, lastStep + 1).map((point) => project(point, rotation));
+        if (progress * spiralSteps > lastStep) {
+          points.push(project(spiralPoint(progress, strand.angle), rotation));
+        }
+        return { strand, points };
+      });
+    }
+
+    function drawRibbons(paths, time, front) {
+      for (const { strand, points } of paths) {
+        ctx.beginPath();
+        let drawing = false;
+        for (let index = 1; index < points.length; index++) {
+          const point = points[index];
+          const prior = points[index - 1];
+          const visible = (point.depth + prior.depth >= 0) === front;
+          if (visible) {
+            if (!drawing) ctx.moveTo(prior.x, prior.y);
+            ctx.lineTo(point.x, point.y);
+          }
+          drawing = visible;
+        }
+        strokeLight(strand, front ? .82 : .31, (front ? 1.35 : .88) * scene.particleScale);
+
+        for (let index = 2; index < points.length; index += 5) {
+          const point = points[index];
+          if ((point.depth >= 0) !== front) continue;
+          const shine = .62 + .36 * Math.sin(time * 3.4 - index * .43);
+          dot(point.x, point.y, (front ? 1.35 : .83) * scene.particleScale * point.perspective,
+            strand.tip, shine * (front ? .88 : .44));
+        }
+      }
+    }
+
+    function drawLightHead(point, strand, size, opacity = 1) {
+      glow(point.x, point.y, size * 3.9, strand.color, opacity * .78);
+      glint(point.x, point.y, size, strand.tip, opacity);
+      dot(point.x, point.y, size * .24, '#f3fbff', opacity);
+    }
+
+    function drawClimbers(paths) {
+      const size = 8.4 * scene.particleScale;
+      for (const { strand, points } of paths) {
+        const first = Math.max(0, points.length - 13);
+        ctx.beginPath();
+        ctx.moveTo(points[first].x, points[first].y);
+        for (let index = first + 1; index < points.length; index++) {
+          ctx.lineTo(points[index].x, points[index].y);
+        }
+        strokeLight(strand, .96, 2 * scene.particleScale);
+        drawLightHead(points[points.length - 1], strand, size);
+      }
+    }
+
+    function layerLight(level, progress) {
+      return Math.min(1, Math.max(0, (progress - (1 - level) * .94) / .06));
+    }
+
+    function drawNeedles(time, rotation, progress) {
+      const gathered = Math.max(0, (progress - .28) / .72);
+      for (let tier = 0; tier < 6; tier++) {
+        const level = (tier + .73) / 6;
+        const light = layerLight(level, gathered);
+        if (!light) continue;
+        const branch = project({ ...treeAxis, level }, 0);
+        ctx.save();
+        ctx.translate(branch.x, branch.y);
+        ctx.scale(1, .33);
+        glow(0, 0, branchRadius(level) * scene.treeHeight * 1.25, '#6ebcff', .24 * light);
+        ctx.restore();
+      }
+
+      const { width, height, treeHeight, particleScale } = scene;
+      const rotationSin = Math.sin(rotation);
+      const rotationCos = Math.cos(rotation);
+      let currentColor = -1;
+      for (let index = 0; index < needles.length; index++) {
+        const needle = needles[index];
+        if (progress <= needle.launch) continue;
+        const point = projectFromAngle(needle,
+          needle.sin * rotationCos + needle.cos * rotationSin,
+          needle.cos * rotationCos - needle.sin * rotationSin);
+        const shimmer = .75 + .25 * Math.sin(needle.phase + time * 2.2);
+        let light = (.22 + .27 * (1 + point.depth)) * shimmer;
+        let { x, y } = point;
+        let size = needle.size * particleScale * point.perspective;
+        const flying = progress < needle.arrival;
+        if (flying) {
+          const travel = (progress - needle.launch) / (needle.arrival - needle.launch);
+          const remaining = (1 - travel) ** 2;
+          const startX = width * needle.source;
+          const startY = height + needle.below;
+          const curl = Math.sin(travel * Math.PI) * Math.sin(needle.angle + travel * turn * 1.55);
+          x += (startX - x) * remaining + curl * treeHeight * .21;
+          y += (startY - y) * remaining;
+          if (y > height + 2) continue;
+          light += (.86 - light) * (1 - travel) * .75;
+          size *= 1 + .32 * (1 - travel);
+        }
+
+        if (currentColor !== needle.color) {
+          currentColor = needle.color;
+          ctx.fillStyle = blues[currentColor];
+        }
+        ctx.globalAlpha = light;
+        ctx.fillRect(x - size, y - size, size * 2, size * 2);
+        if (flying && index % 23 === 0) {
+          ctx.globalAlpha = light * .28;
+          ctx.fillRect(x - size * .43, y + size, size * .86, size * 6);
+        } else if (index % 107 === 0 && shimmer > .93 && point.depth > 0) {
+          glint(x, y, size * 3.1, '#e8f9ff', light * .85);
+          ctx.fillStyle = blues[currentColor];
+        }
+      }
+    }
+
+    function drawTree(time, rotation, progress) {
+      const { center, treeHeight } = scene;
+      const baseLight = .23 + .77 * Math.min(1, progress * 3);
+      const paths = spiralPaths(progress, rotation);
+      drawGround(time, baseLight);
+      glow(center, project({ ...treeAxis, level: 1.018 }, 0).y, treeHeight * .14, '#4daeff', .31 * baseLight);
+      drawRibbons(paths, time, false);
+      drawNeedles(time, rotation, progress);
+      drawRibbons(paths, time, true);
+
+      for (const ornament of ornaments) {
+        const appear = layerLight(ornament.level, Math.max(0, (progress - .28) / .72));
+        if (!appear) continue;
+        const point = project(ornament, rotation);
+        if (point.depth < -.12) continue;
+        const light = (.52 + .45 * Math.sin(time * 1.7 + ornament.phase)) * appear;
+        const size = ornament.size * scene.particleScale * point.perspective * 1.38;
+        const color = ornament.pearl ? '#d1e9ff' : '#95dcff';
+        glow(point.x, point.y, size * 7, color, light * .58);
+        dot(point.x, point.y, size, ornament.pearl ? '#7ba6e5' : '#3989ce', .88 * appear);
+        dot(point.x - size * .25, point.y - size * .27, size * .45, color, .96 * appear);
+        if (ornament.pearl) glint(point.x, point.y, size * 2.7, '#edf9ff', light);
+      }
+      if (progress < 1) drawClimbers(paths);
+    }
+
+    function heartPoint(progress, apex, size, side) {
+      const angle = Math.PI * (1 - progress);
+      const height = 13 * Math.cos(angle) - 5 * Math.cos(2 * angle)
+        - 2 * Math.cos(3 * angle) - Math.cos(4 * angle);
+      return {
+        x: apex.x + side * size * Math.sin(angle) ** 3,
+        y: apex.y - size * (height + 17) / 16
+      };
+    }
+
+    function drawHeart(time, progress) {
+      const apex = project({ ...treeAxis, level: 0 }, 0);
+      const size = scene.treeHeight * .163;
+      const pulse = .86 + .14 * Math.sin(time * 2.7);
+      const reveal = progress ** .8;
+      const meeting = Math.max(0, 1 - progress * 4);
+      glow(apex.x, apex.y - size * .98, size * 1.55, '#76b9ff', .25 * reveal * pulse);
+      drawLightHead(apex, strands[0], (4.8 + 8 * meeting) * scene.particleScale, .6 + .4 * meeting);
+      for (const strand of strands) {
+        const segments = Math.ceil(reveal * 76);
+        ctx.beginPath();
+        ctx.moveTo(apex.x, apex.y);
+        for (let index = 1; index <= segments; index++) {
+          const point = heartPoint(reveal * index / segments, apex, size, strand.side);
+          ctx.lineTo(point.x, point.y);
+        }
+        strokeLight(strand, .9 + .1 * pulse, 1.75 * scene.particleScale);
+
+        for (let index = 1; index < reveal * 48; index++) {
+          const point = heartPoint(index / 48, apex, size, strand.side);
+          const sparkle = .58 + .42 * Math.sin(time * 4.6 + index * 2.7 + strand.angle);
+          dot(point.x + Math.sin(index * 7.1) * 1.3, point.y + Math.cos(index * 4.7) * 1.4,
+            .68 + sparkle * .81, strand.tip, sparkle);
+        }
+        if (progress < 1 && reveal > .015) {
+          const tip = heartPoint(reveal, apex, size, strand.side);
+          drawLightHead(tip, strand, 6.3 * scene.particleScale);
+        }
+      }
+      if (progress >= 1) {
+        const notch = heartPoint(1, apex, size, 1);
+        drawLightHead(notch, strands[0], 4.4 * scene.particleScale, pulse);
+      }
+    }
+
+    function giftPosition() {
+      const { center, treeHeight } = scene;
+      return {
+        x: center,
+        y: project({ ...treeAxis, level: 1.055 }, 0).y,
+        size: Math.max(38, treeHeight * .134)
+      };
+    }
+
+    function fillGiftFace(color, corners) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(...corners[0]);
+      for (const corner of corners.slice(1)) ctx.lineTo(...corner);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function drawGift(time, opening) {
+      const { x, y: base, size } = giftPosition();
+      const lift = 1 - (1 - opening) ** 2;
+      const y = base - (1 - lift) * scene.treeHeight * .19;
+      const pulse = .85 + .15 * Math.sin(time * 2.4);
+      const flash = opening < 1 ? Math.sin(Math.PI * opening) : 0;
+      const sourceY = y - size * .45;
+      glow(x, sourceY, size * 1.48, '#54a9ee', (.28 * (1 - opening) + .19 + flash * .42) * pulse);
+
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(size, size);
+      ctx.globalAlpha = .92;
+      fillGiftFace('#6dace3', [[-.49,-.5], [0,-.36], [0,.06], [-.49,-.08]]);
+      fillGiftFace('#3976b2', [[0,-.36], [.49,-.5], [.49,-.08], [0,.06]]);
+      fillGiftFace('#8bc6ef', [[-.49,-.5], [0,-.63], [.49,-.5], [0,-.36]]);
+      fillGiftFace('#215185', [[-.37,-.5], [0,-.59], [.37,-.5], [0,-.40]]);
+      fillGiftFace('#bee5ff', [[-.30,-.445], [-.18,-.41], [-.18,.009], [-.30,-.025]]);
+      fillGiftFace('#8ccaff', [[.18,-.41], [.30,-.445], [.30,-.025], [.18,.009]]);
+      if (opening < 1) {
+        ctx.translate(0, -.04 - lift * .95);
+        ctx.rotate(-.22 * lift);
+        ctx.globalAlpha = 1 - .83 * opening;
+        fillGiftFace('#e2f4ff', [[-.55,-.54], [0,-.69], [.55,-.54], [0,-.39]]);
+        fillGiftFace('#add9f5', [[-.55,-.54], [0,-.39], [0,-.25], [-.55,-.40]]);
+        fillGiftFace('#689bd4', [[0,-.39], [.55,-.54], [.55,-.40], [0,-.25]]);
+        ctx.strokeStyle = '#eef9ff';
+        ctx.lineWidth = .047;
+        ctx.beginPath();
+        ctx.moveTo(0,-.57);
+        ctx.bezierCurveTo(-.60,-.60,-.28,-1.02,0,-.57);
+        ctx.bezierCurveTo(.28,-1.02,.60,-.60,0,-.57);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      glow(x, sourceY, size * .63, '#d9f5ff', (.33 * (1 - opening) + .15 + .52 * flash) * pulse);
+      for (let index = 0; index < 20 && flash > 0; index++) {
+        const spark = sparks[index];
+        const reach = (.3 + lift * .75) * size * spark.speed;
+        glint(x + Math.cos(spark.angle) * reach, sourceY - lift * size + Math.sin(spark.angle) * reach,
+          spark.size, spark.color, flash * .77);
+      }
+    }
+
+    function createFireworks() {
+      return [
+        { x: 0, y: .52, delay: 0, lift: .31, size: .33 },
+        { x: -.31, y: .37, delay: .18, lift: .28, size: .22 },
+        { x: .29, y: .42, delay: .23, lift: .33, size: .23 }
+      ].map((burst) => ({ ...burst, angle: random() * turn }));
+    }
+
+    function drawFireworks(time) {
+      const gift = giftPosition();
+      const sourceY = gift.y - gift.size * .45;
+      const { treeHeight } = scene;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+
+      for (const firework of fireworks) {
+        const age = time - firework.delay;
+        if (age < 0 || age > firework.lift + 1.17) continue;
+        const x = gift.x + firework.x * treeHeight;
+        const y = sourceY - firework.y * treeHeight;
+        if (age < firework.lift) {
+          const progress = age / firework.lift;
+          for (let trail = 9; trail >= 0; trail--) {
+            const tail = Math.max(0, progress - trail * .032);
+            dot(gift.x + (x - gift.x) * tail, sourceY + (y - sourceY) * tail,
+              1 + (9 - trail) * .17, '#84d1ff', .1 + (9 - trail) * .08);
+          }
+          drawLightHead({ x: gift.x + (x - gift.x) * progress, y: sourceY + (y - sourceY) * progress },
+            strands[0], 4.7 * scene.particleScale);
+          continue;
+        }
+
+        const life = age - firework.lift;
+        const fade = (1 - life / 1.17) ** 1.45;
+        const spread = firework.size * treeHeight;
+        const radius = spread * (1 - Math.exp(-life * 3.65));
+        const trailLife = Math.max(0, life - .10);
+        const trailRadius = spread * (1 - Math.exp(-trailLife * 3.65));
+        const fall = life ** 2 * spread * .39;
+        const trailFall = trailLife ** 2 * spread * .39;
+        glow(x, y, 24 + spread * .24, '#68b8ff', .53 * Math.max(0, 1 - life * 3.7));
+        for (const spark of sparks) {
+          const angle = firework.angle + spark.angle;
+          const dx = Math.cos(angle) * spark.speed;
+          const dy = Math.sin(angle) * spark.speed;
+          const headX = x + dx * radius;
+          const headY = y + dy * radius + fall;
+          ctx.globalAlpha = fade * .58;
+          ctx.strokeStyle = spark.color;
+          ctx.lineWidth = Math.max(.65, spark.size * .49);
+          ctx.beginPath();
+          ctx.moveTo(x + dx * trailRadius, y + dy * trailRadius + trailFall);
+          ctx.lineTo(headX, headY);
+          ctx.stroke();
+          dot(headX, headY, spark.size * .72, spark.color, fade);
+        }
+      }
+      ctx.restore();
+    }
+
+    function setPhase(phase, message) {
+      if (page.dataset.phase === phase) return;
+      page.dataset.phase = phase;
+      greeting.textContent = message;
+      wishLabel.textContent = phase === 'complete' ? '再看一次' : '打开礼盒';
+      wishButton.setAttribute('aria-disabled', String(phase !== 'complete'));
+      art.tabIndex = phase === 'complete' ? 0 : -1;
+      const currentStep = phase === 'complete' ? 'heart' : phase;
+      let upcoming = false;
+      for (const line of codeLines) {
+        const active = line.dataset.step === currentStep;
+        line.dataset.state = active ? 'active' : upcoming ? 'next' : 'past';
+        if (active) upcoming = true;
+      }
+    }
+
+    function draw() {
+      if (!scene) return;
+      ctx.globalAlpha = 1;
+      ctx.clearRect(0, 0, scene.width, scene.height);
+      drawSnow(elapsed);
+      if (showAge === undefined) {
+        drawGift(elapsed, 0);
+        return;
+      }
+
+      const age = showAge;
+      const opening = Math.min(1, age / giftDuration);
+      if (age < giftDuration) {
+        setPhase('opening', '礼盒打开了');
+        drawGift(elapsed, opening);
+        return;
+      }
+
+      const fireworkAge = age - giftDuration;
+      if (age < spiralStart) {
+        setPhase('fireworks', '星光从礼盒飞出');
+        drawFireworks(fireworkAge);
+        drawGift(elapsed, opening);
+        return;
+      }
+
+      const ascent = age >= heartStart ? 1 : (age - spiralStart) / ascentDuration;
+      if (age < heartStart) {
+        setPhase('assembling', '蓝色星尘从屏幕下方飞来，汇成圣诞树');
+      } else if (age < showDuration) {
+        setPhase('heart', '星光在树尖相遇');
+      } else {
+        setPhase('complete', '爱心点亮了，拖动树身可切换视角。');
+      }
+
+      const rotation = turn * .205 + viewYaw + autoYaw;
+      drawTree(elapsed, rotation, ascent);
+      drawGift(elapsed, opening);
+      if (age >= heartStart) {
+        const heart = Math.min(1, (age - heartStart) / heartDuration);
+        drawHeart(elapsed, heart);
+      }
+      if (fireworkAge < 1.4) drawFireworks(fireworkAge);
+    }
+
+    function resize() {
+      const { width, height } = canvas.getBoundingClientRect();
+      if (width === 0 || height === 0) return;
+      const pixelRatio = Math.min(devicePixelRatio || 1, 2);
+      const pixelWidth = Math.round(width * pixelRatio);
+      const pixelHeight = Math.round(height * pixelRatio);
+      if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+        canvas.width = pixelWidth;
+        canvas.height = pixelHeight;
+      }
+      ctx.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
+
+      const artBounds = art.getBoundingClientRect();
+      const treeHeight = Math.min(artBounds.height * .64, artBounds.width * .91, 475);
+      const top = artBounds.top + (artBounds.height - treeHeight) * .69;
+      const center = artBounds.left + artBounds.width * .5;
+      scene = {
+        width, height, treeHeight, top,
+        center,
+        particleScale: Math.min(1.08, Math.max(.67, treeHeight / 390))
+      };
+      draw();
+    }
+
+    function animate(now) {
+      previousTime ??= now;
+      const step = Math.min((now - previousTime) / 1000, .05);
+      elapsed += step;
+      if (showAge !== undefined) showAge += step;
+      if (showAge >= showDuration && !drag && !palm) autoYaw += step * .22;
+      previousTime = now;
+      draw();
+      frameId = requestAnimationFrame(animate);
+    }
+
+    function setPlaying(next) {
+      playing = next;
+      cancelAnimationFrame(frameId);
+      previousTime = undefined;
+      page.dataset.motion = playing ? 'on' : 'off';
+      motionButton.dataset.paused = String(!playing);
+      motionLabel.textContent = playing ? '暂停动画' : '继续动画';
+      if (playing) frameId = requestAnimationFrame(animate);
+    }
+
+    function startShow() {
+      if (!scene || wishButton.getAttribute('aria-disabled') === 'true') return;
+      fireworks = playing ? createFireworks() : [];
+      autoYaw = 0;
+      showAge = playing ? 0 : showDuration;
+      draw();
+    }
+
+    function orbit(yaw, pitch) {
+      viewYaw = (viewYaw + yaw) % turn;
+      viewPitch = Math.min(.52, Math.max(-.24, viewPitch + pitch));
+      pitchSin = Math.sin(viewPitch);
+      pitchCos = Math.cos(viewPitch);
+      if (!playing) draw();
+    }
+
+    art.addEventListener('pointerdown', (event) => {
+      blockDragClick = false;
+      if (page.dataset.phase !== 'complete' || !event.isPrimary || event.button !== 0
+        || event.target.closest('.camera-panel')) return;
+      drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
+      art.setPointerCapture(drag.id);
+    });
+
+    art.addEventListener('pointermove', (event) => {
+      if (event.pointerId !== drag?.id) return;
+      const dx = event.clientX - drag.x;
+      const dy = event.clientY - drag.y;
+      if (!blockDragClick && Math.hypot(dx, dy) < 6) return;
+      blockDragClick = true;
+      art.dataset.dragging = '';
+      drag.x = event.clientX;
+      drag.y = event.clientY;
+      orbit(dx * .012, dy * .005);
+    });
+
+    art.addEventListener('lostpointercapture', (event) => {
+      if (event.pointerId !== drag?.id) return;
+      drag = undefined;
+      delete art.dataset.dragging;
+    });
+
+    art.addEventListener('click', (event) => {
+      if (!blockDragClick) return;
+      blockDragClick = false;
+      event.stopPropagation();
+    });
+
+    art.addEventListener('keydown', (event) => {
+      if (page.dataset.phase !== 'complete') return;
+      switch (event.key) {
+        case 'ArrowLeft': orbit(-.26, 0); break;
+        case 'ArrowRight': orbit(.26, 0); break;
+        case 'ArrowUp': orbit(0, -.09); break;
+        case 'ArrowDown': orbit(0, .09); break;
+        default: return;
+      }
+      event.preventDefault();
+    });
+
+    let cameraSession = 0;
+    let cameraFrame;
+    let detectorPromise;
+    let lastVideoFrame = -1;
+    let lastDetection = -Infinity;
+    let pinchFrames = 0;
+    let pinchHeld = false;
+
+    function prepareHandDetector() {
+      detectorPromise ??= import(gestureAssets + 'vision_bundle.js').then(async (vision) => {
+        const files = await vision.FilesetResolver.forVisionTasks(gestureAssets + 'wasm');
+        return vision.HandLandmarker.createFromOptions(files, {
+          baseOptions: { modelAssetPath: gestureAssets + 'hand_landmarker.task', delegate: 'CPU' },
+          runningMode: 'VIDEO',
+          numHands: 1
+        });
+      }).catch((error) => {
+        detectorPromise = undefined;
+        throw error;
+      });
+      return detectorPromise;
+    }
+
+    function closeCamera(message = '') {
+      cameraSession++;
+      cancelAnimationFrame(cameraFrame);
+      cameraVideo.srcObject?.getTracks().forEach((track) => track.stop());
+      cameraVideo.srcObject = null;
+      cameraVideo.hidden = true;
+      cameraPanel.hidden = !message;
+      cameraStatus.textContent = message;
+      cameraButton.setAttribute('aria-pressed', 'false');
+      palm = undefined;
+      pinchFrames = 0;
+      pinchHeld = false;
+      lastVideoFrame = -1;
+    }
+
+    function handDistance(a, b) {
+      return Math.hypot(a.x - b.x, a.y - b.y);
+    }
+
+    function followHand(hand) {
+      if (!hand) {
+        palm = undefined;
+        pinchFrames = 0;
+        return;
+      }
+
+      const ratio = handDistance(hand[4], hand[8]) / Math.max(.025, handDistance(hand[5], hand[17]));
+      if (ratio < .34) {
+        pinchFrames++;
+        if (!pinchHeld && pinchFrames >= 2) {
+          pinchHeld = true;
+          startShow();
+        }
+      } else if (ratio > .52) {
+        pinchHeld = false;
+        pinchFrames = 0;
+      }
+
+      const nextPalm = hand[9];
+      if (palm && !pinchHeld && page.dataset.phase === 'complete') {
+        const dx = palm.x - nextPalm.x;
+        const dy = nextPalm.y - palm.y;
+        if (Math.hypot(dx, dy) > .002) orbit(dx * 9, dy * 2);
+      }
+      palm = nextPalm;
+    }
+
+    function trackHands(detector, now) {
+      if (now - lastDetection >= 75 && cameraVideo.readyState >= 2
+        && lastVideoFrame !== cameraVideo.currentTime) {
+        lastDetection = now;
+        lastVideoFrame = cameraVideo.currentTime;
+        try {
+          followHand(detector.detectForVideo(cameraVideo, now).landmarks[0]);
+        } catch {
+          closeCamera('手势识别已停止，可以继续拖动树身。');
+          return;
+        }
+      }
+      cameraFrame = requestAnimationFrame((time) => trackHands(detector, time));
+    }
+
+    async function toggleCamera() {
+      if (cameraButton.getAttribute('aria-pressed') === 'true') {
+        closeCamera();
+        return;
+      }
+      if (!navigator.mediaDevices?.getUserMedia) {
+        closeCamera('当前页面无法使用摄像头，请用浏览器打开分享链接。');
+        return;
+      }
+      const session = ++cameraSession;
+      cameraButton.setAttribute('aria-pressed', 'true');
+      cameraPanel.hidden = false;
+      cameraStatus.textContent = '正在请求摄像头权限…';
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: { facingMode: 'user', width: { ideal: 480 }, height: { ideal: 360 } }
+        });
+        if (session !== cameraSession) {
+          stream.getTracks().forEach((track) => track.stop());
+          return;
+        }
+        cameraVideo.srcObject = stream;
+        cameraVideo.hidden = false;
+        cameraStatus.textContent = '正在加载手势识别…';
+        const [detector] = await Promise.all([prepareHandDetector(), cameraVideo.play()]);
+        if (session !== cameraSession) return;
+        cameraStatus.textContent = '移动手掌转树，捏合拇指和食指可开始或重播。';
+        cameraFrame = requestAnimationFrame((time) => trackHands(detector, time));
+      } catch (error) {
+        if (session !== cameraSession) return;
+        closeCamera(error.name === 'NotAllowedError' ? '浏览器未授权摄像头。'
+          : '摄像头或手势模型暂不可用，可以继续拖动树身。');
+      }
+    }
+
+    if (ctx) {
+      resize();
+      new ResizeObserver(resize).observe(art);
+      window.addEventListener('resize', resize);
+      window.addEventListener('scroll', resize, { passive: true });
+      setPlaying(!motionPreference.matches);
+      motionPreference.addEventListener('change', (event) => setPlaying(!event.matches));
+      motionButton.addEventListener('click', () => setPlaying(!playing));
+      wishButton.addEventListener('click', startShow);
+      cameraButton.addEventListener('click', toggleCamera);
+      window.addEventListener('pagehide', () => closeCamera());
+      document.body.addEventListener('click', (event) => {
+        if (!event.target.closest('button,.camera-panel,.scene-code')) startShow();
+      });
+    } else {
+      motionButton.hidden = true;
+      cameraButton.hidden = true;
+      wishButton.disabled = true;
+      greeting.textContent = '当前浏览器无法绘制圣诞树。';
+    }
+  </script>
+</body>
+</html>
